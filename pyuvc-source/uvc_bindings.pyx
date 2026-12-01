@@ -23,7 +23,7 @@ IF UNAME_SYSNAME == "Windows":
     include "windows_time.pxi"
 ELIF UNAME_SYSNAME == "Darwin":
     include "darwin_time.pxi"
-ELIF UNAME_SYSNAME == "Linux":
+ELIF UNAME_SYSNAME == "Linux" or UNAME_SYSNAME == "Android":
     include "linux_time.pxi"
 
 from . import logger

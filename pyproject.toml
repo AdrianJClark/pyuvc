@@ -4,7 +4,10 @@ requires = [
     "setuptools_scm[toml]>=3.4.1",
     "wheel",
     "Cython",
-    "numpy",
+    "numpy<2.0; python_version<'3.9'",
+    "numpy==2.0.2; python_version>='3.9' and python_version<'3.13'",
+    "numpy==2.3.2; python_version=='3.13'",
+    "numpy==2.3.2; python_version=='3.14'",
     "scikit-build",
     "cmake",
     "ninja;platform_system != \"Windows\"",
@@ -15,10 +18,14 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools_scm]
 
 [tool.cibuildwheel]
-archs = ["native"]
-skip = "cp*t* cp314*"
+# archs = ["native"]
+# skip = "cp*t* cp314*"
+build = "cp313-android_*"
+skip = ""
 
 build-frontend = "build"
+before-build = "rm -rf _skbuild"
+test-skip = "*-android_*"
 
 test-command = "pytest {package}/tests -v"
 before-test = ""
@@ -43,6 +50,14 @@ before-all = [
     "yum install -y libudev-devel",
     "{project}/scripts/build-deps-manylinux.sh",
 ]
+
+[tool.cibuildwheel.android]
+archs = ["arm64_v8a"]
+repair-wheel-command = "auditwheel repair --exclude libstdc++.so --ldpaths {ldpaths}:/Users/ajc212/Desktop/Tmp/pyuvc/libusb-source/android/libs/arm64-v8a:/Users/ajc212/Desktop/Tmp/pyuvc/third_party/libs/arm64-v8a:/Users/ajc212/Desktop/Tmp/pyuvc/_skbuild/android-24-arm64_v8a-3.13/cmake-install/pyuvc-source/uvc/lib -w {dest_dir} {wheel}"
+
+[tool.cibuildwheel.android.environment]
+PIP_EXTRA_INDEX_URL = "https://chaquo.com/pypi-upstream/"
+PKG_CONFIG_PATH = "/Users/ajc212/Desktop/Tmp/pyuvc/libusb-source;/Users/ajc212/Desktop/Tmp/pyuvc/third_party/jni/libjpeg-turbo-1.5.0/release"
 
 [[tool.cibuildwheel.overrides]]
 select = "*-musllinux*"
