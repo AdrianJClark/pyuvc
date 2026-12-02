@@ -18,6 +18,9 @@ cmake_args.append(f"-DUVC_DEBUGGING={os.environ.get('UVC_DEBUGGING', 'OFF')}")
 cmake_args.append(
     f"-DFORCE_LOCAL_LIBUVC_BUILD={os.environ.get('FORCE_LOCAL_LIBUVC_BUILD', 'ON')}"
 )
+cmake_args.append(
+    f"-DLIBUSB_INCLUDE_DIR=/Users/ajc212/Desktop/Tmp/pyuvc/third_party/jni/libusb"
+)
 
 if platform.system() == "Windows":
     import os

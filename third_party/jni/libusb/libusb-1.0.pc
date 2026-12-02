@@ -1,0 +1,10 @@
+prefix=/Users/ajc212/Desktop/Tmp/pyuvc/third_party/jni/libusb
+exec_prefix=${prefix}
+libdir=/Users/ajc212/Desktop/Tmp/pyuvc/third_party/libs/arm64-v8a
+includedir=${prefix}/libusb
+
+Name: libusb-1.0
+Description: C API for USB device access from Linux, Mac OS X, Windows and OpenBSD/NetBSD userspace
+Version: 1.0.19
+Libs: -L${libdir} -lusb100
+Cflags: -I${includedir}

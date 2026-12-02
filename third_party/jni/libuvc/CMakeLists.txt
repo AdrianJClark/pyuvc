@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.24)
 project(libuvc)
 
 if (NOT CMAKE_BUILD_TYPE)
@@ -16,21 +16,27 @@ set(libuvc_VERSION_MINOR 0)
 set(libuvc_VERSION_PATCH 4)
 set(libuvc_VERSION ${libuvc_VERSION_MAJOR}.${libuvc_VERSION_MINOR}.${libuvc_VERSION_PATCH})
 
-find_library(LIBUSB_LIBRARY_NAMES usb-1.0
-	PATHS /opt/local/lib)
+#find_library(LIBUSB_LIBRARY_NAMES usb-1.0
+#	PATHS /opt/local/lib)
 
-find_path(LIBUSB_INCLUDE_DIR libusb-1.0/libusb.h
-	PATHS /opt/local/include)
+#find_path(LIBUSB_INCLUDE_DIR libusb-1.0/libusb.h
+#	PATHS /opt/local/include)
+
+find_package(PkgConfig)
+pkg_check_modules(LIBUSB REQUIRED libusb-1.0)
+message(STATUS "    " ${LIBUSB_LIBRARY_DIRS})
+SET(CMAKE_C_FLAGS_DEBUG "-g  -DUVC_DEBUGGING")
 
 # Try to find JPEG using a module or pkg-config. If that doesn't work, search for the header.
-find_package(jpeg QUIET)
-if(NOT JPEG_FOUND)
-  find_path(JPEG_INCLUDE_DIR jpeglib.h)
-  if(JPEG_INCLUDE_DIR)
-    set(JPEG_FOUND ON)
-    set(JPEG_LIBRARIES -ljpeg)
-  endif()
-endif()
+#find_package(jpeg QUIET)
+#if(NOT JPEG_FOUND)
+#  find_path(JPEG_INCLUDE_DIR jpeglib.h)
+#  if(JPEG_INCLUDE_DIR)
+#    set(JPEG_FOUND ON)
+#    set(JPEG_LIBRARIES -ljpeg)
+#  endif()
+#endif()
+pkg_check_modules(TURBOJPEG REQUIRED libturbojpeg)
 
 SET(CMAKE_C_FLAGS_DEBUG "-g -DUVC_DEBUGGING")
 
@@ -44,10 +50,13 @@ SET(SOURCES src/ctrl.c src/device.c src/diag.c
 include_directories(
   ${libuvc_SOURCE_DIR}/include
   ${libuvc_BINARY_DIR}/include
+  ${libuvc_SOURCE_DIR}/..
   ${LIBUSB_INCLUDE_DIR}
+  ${TURBOJPEG_INCLUDE_DIRS}
+  ${TURBOJPEG_INCLUDE_DIRS}/include
 )
 
-if(JPEG_FOUND)
+if(TURBOJPEG_FOUND)
   message(STATUS "Building libuvc with JPEG support.")
   include_directories(${JPEG_INCLUDE_DIR})
   SET(HAVE_JPEG TRUE)
@@ -58,11 +67,20 @@ endif()
 
 if(${CMAKE_BUILD_TARGET} MATCHES "Shared")
   add_library(uvc SHARED ${SOURCES})
+  add_library(PLLibUVC::uvc ALIAS uvc)
 elseif(${CMAKE_BUILD_TARGET} MATCHES "Static")
   add_library(uvc STATIC ${SOURCES})
 else()
   message( FATAL_ERROR "Invalid build type ${CMAKE_BUILD_TARGET}" )
 endif()
+
+target_include_directories(uvc PUBLIC
+  $<BUILD_INTERFACE:${libuvc_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${libuvc_BINARY_DIR}/include>
+  $<BUILD_INTERFACE:${libuvc_SOURCE_DIR}/..>
+  $<BUILD_INTERFACE:${libuvc_SOURCE_DIR}/../libusb>
+  $<INSTALL_INTERFACE:include>
+)
 
 configure_file(include/libuvc/libuvc_config.h.in
   ${PROJECT_BINARY_DIR}/include/libuvc/libuvc_config.h @ONLY)
@@ -70,11 +88,22 @@ configure_file(include/libuvc/libuvc_config.h.in
 set_target_properties(uvc PROPERTIES
   PUBLIC_HEADER "include/libuvc/libuvc.h;${libuvc_BINARY_DIR}/include/libuvc/libuvc_config.h" )
 
-if(JPEG_FOUND)
-  target_link_libraries (uvc ${JPEG_LIBRARIES})
-endif(JPEG_FOUND)
+#if(TURBOJPEG_FOUND)
+#  target_link_libraries (uvc ${TURBOJPEG_LIBRARY_DIRS})
+#endif(TURBOJPEG_FOUND)
 
-target_link_libraries(uvc ${LIBUSB_LIBRARY_NAMES})
+#target_link_libraries(uvc ${LIBUSB_LIBRARY_NAMES})
+
+target_link_directories(uvc PRIVATE
+  ${LIBUSB_LIBRARY_DIRS}
+  ${TURBOJPEG_LIBRARY_DIRS}
+)
+
+target_link_libraries(uvc
+  ${LIBUSB_LINK_LIBRARIES}
+  ${TURBOJPEG_LINK_LIBRARIES}
+  log
+)
 
 #add_executable(test src/test.c)
 #target_link_libraries(test uvc ${LIBUSB_LIBRARY_NAMES} opencv_highgui
@@ -87,9 +116,19 @@ install(TARGETS uvc
   PUBLIC_HEADER DESTINATION "${CMAKE_INSTALL_PREFIX}/include/libuvc"
 )
 
-export(TARGETS uvc
-  FILE "${PROJECT_BINARY_DIR}/libuvcTargets.cmake")
-export(PACKAGE libuvc)
+#export(TARGETS uvc
+#  FILE "${PROJECT_BINARY_DIR}/libuvcTargets.cmake")
+#export(PACKAGE libuvc)
+#install(EXPORT libuvcTargets
+#  FILE libuvcTargets.cmake
+#  NAMESPACE PLLibUVC::
+#  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libuvc
+#)
+
+export(EXPORT libuvcTargets
+  FILE "${PROJECT_BINARY_DIR}/libuvcTargets.cmake"
+  NAMESPACE PLLibUVC::
+)
 
 set(CONF_INCLUDE_DIR "${CMAKE_INSTALL_PREFIX}/include")
 set(CONF_LIBRARY "${CMAKE_INSTALL_PREFIX}/lib/libuvc.so")
@@ -104,4 +143,5 @@ install(FILES
   DESTINATION "${INSTALL_CMAKE_DIR}")
 
 install(EXPORT libuvcTargets
+  NAMESPACE PLLibUVC::
   DESTINATION "${INSTALL_CMAKE_DIR}")

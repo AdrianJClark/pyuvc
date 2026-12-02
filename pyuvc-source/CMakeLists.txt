@@ -22,7 +22,7 @@ if(NOT libuvc_FOUND)
         SET(CMAKE_C_FLAGS "-g  -DUVC_DEBUGGING")
     endif()
 
-    add_subdirectory(../libuvc-source skbuild-libuvc)
+    add_subdirectory(../third_party/jni/libuvc skbuild-libuvc)
 
     if(APPLE)
         set(CMAKE_INSTALL_RPATH @loader_path/${CMAKE_INSTALL_LIBDIR})

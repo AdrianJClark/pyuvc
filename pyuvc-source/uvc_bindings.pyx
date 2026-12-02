@@ -593,7 +593,8 @@ cdef class Capture:
 
         #once found we open the device
         self.dev = dev
-        error = uvc.uvc_open_subdevice(self.dev, &self.devh, SHOULD_DETACH_KERNEL_DRIVER, <int>subdevice)
+        #error = uvc.uvc_open_subdevice(self.dev, &self.devh, SHOULD_DETACH_KERNEL_DRIVER, <int>subdevice)
+        error = uvc.uvc_open(self.dev, &self.devh) #, SHOULD_DETACH_KERNEL_DRIVER, <int>subdevice)
         if error != uvc.UVC_SUCCESS:
             raise OpenError(f"Could not open device. Error: {uvc_error_codes[error]}")
         logger.debug("Device '%s' opended."%dev_uid)
@@ -632,7 +633,7 @@ cdef class Capture:
             mode.width,
             mode.height,
             mode.fps,
-            SHOULD_DETACH_KERNEL_DRIVER,
+            # SHOULD_DETACH_KERNEL_DRIVER,
         )
         if status != uvc.UVC_SUCCESS:
             raise InitError(
@@ -654,13 +655,13 @@ cdef class Capture:
             self.ctrl.dwClockFrequency = <uvc.uint32_t>self._clock_freq_override
 
         status = uvc.uvc_stream_open_ctrl(
-            self.devh, &self.strmh, &self.ctrl, SHOULD_DETACH_KERNEL_DRIVER
+            self.devh, &self.strmh, &self.ctrl #, SHOULD_DETACH_KERNEL_DRIVER
         )
         if status != uvc.UVC_SUCCESS:
             raise InitError(
                 f"Can't open stream control - error: {uvc_error_codes[status]!r}"
             )
-        status = uvc.uvc_stream_start(self.strmh, NULL, NULL, self._bandwidth_factor, 0)
+        status = uvc.uvc_stream_start(self.strmh, NULL, NULL, 0) #self._bandwidth_factor, 0)
         if status != uvc.UVC_SUCCESS:
             raise InsufficientBandwidthError(
                 f"Can't start isochronous stream - error: {uvc_error_codes[status]!r}."
@@ -814,7 +815,7 @@ cdef class Capture:
         return control
 
     cdef _enumerate_formats(self):
-        cdef uvc.uvc_format_desc_t *format_desc = <uvc.uvc_format_desc_t *>uvc.uvc_get_format_descs(self.devh)
+        cdef uvc.uvc_format_desc_t *format_desc = NULL #<uvc.uvc_format_desc_t *>uvc.uvc_get_format_descs(self.devh)
         cdef uvc.uvc_frame_desc *frame_desc
         cdef int i
         self._camera_modes = []
@@ -824,7 +825,7 @@ cdef class Capture:
         while format_desc is not NULL:
             frame_desc = format_desc.frame_descs
 
-            format_native = uvc.uvc_frame_format_for_guid(format_desc.guidFormat)
+            format_native = uvc.UVC_FRAME_FORMAT_UNKNOWN #uvc.uvc_frame_format_for_guid(format_desc.guidFormat)
             format_name = (<char*>format_desc.fourccFormat).decode('UTF-8')
             is_format_supported = (format_native in _supported_formats)
             while frame_desc is not NULL:
@@ -1036,7 +1037,7 @@ def is_accessible(dev_uid):
         raise ValueError("Device with uid: '%s' not found"%dev_uid)
 
     #once found we open the device
-    error = uvc.uvc_open(dev, &devh, SHOULD_DETACH_KERNEL_DRIVER)
+    error = uvc.uvc_open(dev, &devh) #, SHOULD_DETACH_KERNEL_DRIVER)
     if error != uvc.UVC_SUCCESS:
         uvc.uvc_unref_device(dev)
         uvc.uvc_exit(ctx)
