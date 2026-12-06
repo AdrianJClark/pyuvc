@@ -467,7 +467,7 @@ def device_list():
     javaUVCDevices = javaUVCDevicesBridge.getDevices().toArray()
 
     #cdef uvc.uvc_context_t * ctx
-    #cdef int ret = uvc.uvc_init(&ctx,NULL)
+    #cdef int ret = uvc.uvc_init2(&ctx,NULL, "/dev/bus/usb")
     #if ret !=uvc.UVC_SUCCESS:
     #    logger.error("could not initialize")
     #    return
@@ -566,7 +566,7 @@ cdef class Capture:
         #setup for jpeg converter
         self.tj_context = turbojpeg.tjInitDecompress()
 
-        if uvc.uvc_init(&self.ctx, NULL) != uvc.UVC_SUCCESS:
+        if uvc.uvc_init2(&self.ctx, NULL, "/dev/bus/usb") != uvc.UVC_SUCCESS:
             raise InitError('Could not init libuvc')
 
         self._init_device2(dev_uid, subdevice)
@@ -1108,7 +1108,7 @@ def is_accessible(dev_uid):
     cdef uvc.uvc_device_t * dev = NULL
     cdef uvc.uvc_device_handle_t *devh
 
-    cdef int ret = uvc.uvc_init(&ctx,NULL)
+    cdef int ret = uvc.uvc_init2(&ctx, NULL, "/dev/bus/usb")
     if ret !=uvc.UVC_SUCCESS:
         raise InitError("Could not initialize")
 
