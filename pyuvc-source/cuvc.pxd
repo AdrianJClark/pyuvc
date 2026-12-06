@@ -380,6 +380,7 @@ cdef extern from  "libuvc/libuvc.h":
 
     #fns
     uvc_error_t uvc_init(uvc_context_t **ctx, libusb_context *usb_ctx)
+    uvc_error_t uvc_init2(uvc_context_t **ctx, libusb_context *usb_ctx, const char *usbfs)
     void uvc_exit(uvc_context_t *ctx)
 
 
@@ -394,6 +395,8 @@ cdef extern from  "libuvc/libuvc.h":
     int uvc_get_device_address(uvc_device_t *dev)
 
     uvc_error_t uvc_find_device( uvc_context_t *ctx, uvc_device_t **dev, int vid, int pid, const char *sn)
+
+    uvc_error_t uvc_get_device_with_fd(uvc_context_t *ctx, uvc_device_t **device, int vid, int pid, const char *serial, int fd, int busnum, int devaddr);
 
     void uvc_ref_device(uvc_device_t *dev)
     void uvc_unref_device(uvc_device_t *dev)
@@ -428,7 +431,7 @@ cdef extern from  "libuvc/libuvc.h":
 
     uvc_error_t uvc_stream_open_ctrl(uvc_device_handle_t *devh, uvc_stream_handle_t **strmh, uvc_stream_ctrl_t *ctrl) #//, int should_detach_kernel_driver)
     uvc_error_t set_uvc_stream_ctrl"uvc_stream_ctrl"(uvc_stream_handle_t *strmh, uvc_stream_ctrl_t *ctrl)
-    #uvc_error_t uvc_stream_start(uvc_stream_handle_t *strmh,uvc_frame_callback_t *cb,void *user_ptr,float bandwidth_factor, uint8_t flags)
+    uvc_error_t uvc_stream_start_bandwidth(uvc_stream_handle_t *strmh,uvc_frame_callback_t *cb,void *user_ptr,float bandwidth_factor, uint8_t flags)
     uvc_error_t uvc_stream_start(uvc_stream_handle_t *strmh,uvc_frame_callback_t *cb,void *user_ptr, uint8_t flags)
     #uvc_error_t uvc_stream_start_iso(uvc_stream_handle_t *strmh, uvc_frame_callback_t *cb, void *user_ptr)
 

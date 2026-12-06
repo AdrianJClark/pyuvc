@@ -388,7 +388,7 @@ cdef class Device_List(list):
 
     def __cinit__(self):
         self.ctx = NULL
-        cdef int ret = uvc.uvc_init(&self.ctx,NULL)
+        cdef int ret = uvc.uvc_init2(&self.ctx,NULL, "/dev/bus/usb")
         if ret !=uvc.UVC_SUCCESS:
             raise InitError("Could not initialize uvc context.")
 
@@ -396,44 +396,59 @@ cdef class Device_List(list):
         self.update()
 
     cpdef update(self):
-        cdef uvc.uvc_device_t ** dev_list
-        cdef uvc.uvc_device_t * dev
-        cdef uvc.uvc_device_descriptor_t *desc
+        #cdef uvc.uvc_device_t ** dev_list
+        #cdef uvc.uvc_device_t * dev
+        #cdef uvc.uvc_device_descriptor_t *desc
 
-        if self.ctx == NULL:
-            raise EnvironmentError("Device list uvc context is NULL.")
+        #if self.ctx == NULL:
+        #    raise EnvironmentError("Device list uvc context is NULL.")
 
-        ret = uvc.uvc_get_device_list(self.ctx,&dev_list)
-        if ret !=uvc.UVC_SUCCESS:
-            logger.error("could not get devices list.")
-            return
+        #ret = uvc.uvc_get_device_list(self.ctx,&dev_list)
+        #if ret !=uvc.UVC_SUCCESS:
+        #    logger.error("could not get devices list.")
+        #    return
+
+        from java import jclass
+        javaUVCDevicesBridge = jclass("com.pupillabs.pupil.JavaUVCDevicesBridge")
+        javaUVCDevices = javaUVCDevicesBridge.getDevices().toArray()
 
         devices = []
-        cdef int idx = 0
-        while True:
-            dev = dev_list[idx]
-            if dev == NULL:
-                break
-            if (uvc.uvc_get_device_descriptor(dev, &desc) == uvc.UVC_SUCCESS):
-                product = desc.product or "unknown"
-                manufacturer = desc.manufacturer or "unknown"
-                serialNumber = desc.serialNumber or "unknown"
-                idProduct,idVendor = desc.idProduct,desc.idVendor
-                device_address = uvc.uvc_get_device_address(dev)
-                bus_number = uvc.uvc_get_bus_number(dev)
-                devices.append({'name':_to_str(product),
-                                'manufacturer':_to_str(manufacturer),
-                                'serialNumber':_to_str(serialNumber),
-                                'idProduct':idProduct,
-                                'idVendor':idVendor,
-                                'device_address':device_address,
-                                'bus_number':bus_number,
-                                'uid':'%s:%s'%(bus_number,device_address)})
+        for javaUVCdevice in javaUVCDevices:
+            devices.append({"name": javaUVCdevice.name,
+                "manufacturer": javaUVCdevice.manufacturer,
+                "serialNumber": javaUVCdevice.serialNumber,
+                "idProduct": javaUVCdevice.idProduct,
+                "idVendor": javaUVCdevice.idVendor,
+                'device_address': javaUVCdevice.device_address,
+                'bus_number': javaUVCdevice.bus_number,
+                "uid": javaUVCdevice.uid})
 
-            uvc.uvc_free_device_descriptor(desc)
-            idx +=1
+        #devices = []
+        #cdef int idx = 0
+        #while True:
+        #    dev = dev_list[idx]
+        #    if dev == NULL:
+        #        break
+        #    if (uvc.uvc_get_device_descriptor(dev, &desc) == uvc.UVC_SUCCESS):
+        #        product = desc.product or "unknown"
+        #        manufacturer = desc.manufacturer or "unknown"
+        #        serialNumber = desc.serialNumber or "unknown"
+        #        idProduct,idVendor = desc.idProduct,desc.idVendor
+        #        device_address = uvc.uvc_get_device_address(dev)
+        #        bus_number = uvc.uvc_get_bus_number(dev)
+        #        devices.append({'name':_to_str(product),
+        #                        'manufacturer':_to_str(manufacturer),
+        #                        'serialNumber':_to_str(serialNumber),
+        #                        'idProduct':idProduct,
+        #                        'idVendor':idVendor,
+        #                        'device_address':device_address,
+        #                        'bus_number':bus_number,
+        #                        'uid':'%s:%s'%(bus_number,device_address)})
 
-        uvc.uvc_free_device_list(dev_list, 1)
+        #    uvc.uvc_free_device_descriptor(desc)
+        #    idx +=1
+
+        #uvc.uvc_free_device_list(dev_list, 1)
 
         self[:] = devices
 
@@ -446,48 +461,64 @@ cdef class Device_List(list):
         self.cleanup()
 
 def device_list():
-    cdef uvc.uvc_context_t * ctx
-    cdef int ret = uvc.uvc_init(&ctx,NULL)
-    if ret !=uvc.UVC_SUCCESS:
-        logger.error("could not initialize")
-        return
+    
+    from java import jclass
+    javaUVCDevicesBridge = jclass("com.pupillabs.pupil.JavaUVCDevicesBridge")
+    javaUVCDevices = javaUVCDevicesBridge.getDevices().toArray()
 
-    cdef uvc.uvc_device_t ** dev_list
-    cdef uvc.uvc_device_t * dev
-    cdef uvc.uvc_device_descriptor_t *desc
+    #cdef uvc.uvc_context_t * ctx
+    #cdef int ret = uvc.uvc_init(&ctx,NULL)
+    #if ret !=uvc.UVC_SUCCESS:
+    #    logger.error("could not initialize")
+    #    return
 
-    ret = uvc.uvc_get_device_list(ctx,&dev_list)
-    if ret !=uvc.UVC_SUCCESS:
-        logger.error("could not get devices list.")
-        return
+    #cdef uvc.uvc_device_t ** dev_list
+    #cdef uvc.uvc_device_t * dev
+    #cdef uvc.uvc_device_descriptor_t *desc
+
+    #ret = uvc.uvc_get_device_list(ctx,&dev_list)
+    #if ret !=uvc.UVC_SUCCESS:
+    #    logger.error("could not get devices list.")
+    #    return
 
     devices = []
-    cdef int idx = 0
-    while True:
-        dev = dev_list[idx]
-        if dev == NULL:
-            break
-        if (uvc.uvc_get_device_descriptor(dev, &desc) == uvc.UVC_SUCCESS):
-            product = desc.product or "unknown"
-            manufacturer = desc.manufacturer or "unknown"
-            serialNumber = desc.serialNumber or "unknown"
-            idProduct,idVendor = desc.idProduct,desc.idVendor
-            device_address = uvc.uvc_get_device_address(dev)
-            bus_number = uvc.uvc_get_bus_number(dev)
-            devices.append({'name':_to_str(product),
-                            'manufacturer':_to_str(manufacturer),
-                            'serialNumber':_to_str(serialNumber),
-                            'idProduct':idProduct,
-                            'idVendor':idVendor,
-                            'device_address':device_address,
-                            'bus_number':bus_number,
-                            'uid':'%s:%s'%(bus_number,device_address)})
+    for javaUVCdevice in javaUVCDevices:
+        devices.append({"name": javaUVCdevice.name,
+            "manufacturer": javaUVCdevice.manufacturer,
+            "serialNumber": javaUVCdevice.serialNumber,
+            "idProduct": javaUVCdevice.idProduct,
+            "idVendor": javaUVCdevice.idVendor,
+            'device_address': javaUVCdevice.device_address,
+            'bus_number': javaUVCdevice.bus_number,
+            "uid": javaUVCdevice.uid})
 
-        uvc.uvc_free_device_descriptor(desc)
-        idx +=1
+    #devices = []
+    #cdef int idx = 0
+    #while True:
+    #    dev = dev_list[idx]
+    #    if dev == NULL:
+    #        break
+    #    if (uvc.uvc_get_device_descriptor(dev, &desc) == uvc.UVC_SUCCESS):
+    #        product = desc.product or "unknown"
+    #        manufacturer = desc.manufacturer or "unknown"
+    #        serialNumber = desc.serialNumber or "unknown"
+    #        idProduct,idVendor = desc.idProduct,desc.idVendor
+    #        device_address = uvc.uvc_get_device_address(dev)
+    #        bus_number = uvc.uvc_get_bus_number(dev)
+    #        devices.append({'name':_to_str(product),
+    #                        'manufacturer':_to_str(manufacturer),
+    #                        'serialNumber':_to_str(serialNumber),
+    #                        'idProduct':idProduct,
+    #                        'idVendor':idVendor,
+    #                        'device_address':device_address,
+    #                        'bus_number':bus_number,
+    #                        'uid':'%s:%s'%(bus_number,device_address)})
 
-    uvc.uvc_free_device_list(dev_list, 1)
-    uvc.uvc_exit(ctx)
+    #    uvc.uvc_free_device_descriptor(desc)
+    #    idx +=1
+
+    #uvc.uvc_free_device_list(dev_list, 1)
+    #uvc.uvc_exit(ctx)
     return devices
 
 include 'controls.pxi'
@@ -538,7 +569,7 @@ cdef class Capture:
         if uvc.uvc_init(&self.ctx, NULL) != uvc.UVC_SUCCESS:
             raise InitError('Could not init libuvc')
 
-        self._init_device(dev_uid, subdevice)
+        self._init_device2(dev_uid, subdevice)
         self._enumerate_formats()
         self._enumerate_controls(extended_controls)
 
@@ -599,6 +630,71 @@ cdef class Capture:
             raise OpenError(f"Could not open device. Error: {uvc_error_codes[error]}")
         logger.debug("Device '%s' opended."%dev_uid)
 
+    cdef _init_device2(self, dev_uid, subdevice=0):
+
+        ##first we find the appropriate dev handle
+        cdef uvc.uvc_device_t ** dev_list
+        cdef uvc.uvc_device_descriptor_t *desc
+        cdef int idx = 0
+        cdef int error
+        cdef uvc.uvc_device_t* dev
+
+        device = None
+        
+        from java import jclass
+        javaUVCDevicesBridge = jclass("com.pupillabs.pupil.JavaUVCDevicesBridge")
+        javaUVCDevices = javaUVCDevicesBridge.getDevices().toArray()
+        for javaUVCdevice in javaUVCDevices:
+            if javaUVCdevice.uid == dev_uid:
+                device = javaUVCdevice
+                break
+
+        if device is not None:
+            fid = javaUVCDevicesBridge.openDeviceAndGetFileDescriptor(device)
+            if uvc.uvc_get_device_with_fd(self.ctx, &dev, device.idVendor, device.idProduct, NULL, fid, device.bus_number, device.device_address) !=uvc.UVC_SUCCESS:
+                logger.error(f"Finding device {device.idProduct}, {device.idVendor}, {dev_uid}, failed")
+                uvc.uvc_exit(self.ctx)
+                raise InitError("could not get devices list.")
+
+            device_address = uvc.uvc_get_device_address(dev)
+            bus_number = uvc.uvc_get_bus_number(dev)
+            dev_uid_found = f'{bus_number}:{device_address}'
+            logger.warning(f"Found device that mached uid: {dev_uid}")
+            uvc.uvc_ref_device(dev)
+            if (uvc.uvc_get_device_descriptor(dev, &desc) == uvc.UVC_SUCCESS):
+                product = desc.product or "unknown"
+                manufacturer = desc.manufacturer or "unknown"
+                serialNumber = desc.serialNumber or "unknown"
+                idProduct,idVendor = desc.idProduct,desc.idVendor
+                device_address = uvc.uvc_get_device_address(dev)
+                bus_number = uvc.uvc_get_bus_number(dev)
+                self._info = {
+                    'name': _to_str(product),
+                    'manufacturer': _to_str(manufacturer),
+                    'serialNumber': _to_str(serialNumber),
+                    'idProduct': idProduct,
+                    'idVendor': idVendor,
+                    'device_address': device_address,
+                    'bus_number': bus_number,
+                    'uid': dev_uid_found,
+                }
+                logger.debug(f"Device info: {self._info}")
+
+            uvc.uvc_free_device_descriptor(desc)
+            
+            if dev == NULL:
+                raise DeviceNotFoundError(f"Device with uid: `{dev_uid}` not found")
+        else:
+            raise DeviceNotFoundError(f"Device with uid: `{dev_uid}` not found")
+
+        #once found we open the device
+        self.dev = dev
+        #error = uvc.uvc_open_subdevice(self.dev, &self.devh, SHOULD_DETACH_KERNEL_DRIVER, <int>subdevice)
+        error = uvc.uvc_open(self.dev, &self.devh) #, SHOULD_DETACH_KERNEL_DRIVER, <int>subdevice)
+        if error != uvc.UVC_SUCCESS:
+            raise OpenError(f"Could not open device. Error: {uvc_error_codes[error]}")
+        logger.debug(f"Device {dev_uid} opended.")
+
     cdef _de_init_device(self):
         uvc.uvc_close(self.devh)
         self.devh = NULL
@@ -626,6 +722,7 @@ cdef class Capture:
             self._stop()
 
         cdef int status
+        cdef uvc.uvc_frame_desc_t *frame_desc
         status = uvc.uvc_get_stream_ctrl_format_size(
             self.devh,
             &self.ctrl,
@@ -661,7 +758,7 @@ cdef class Capture:
             raise InitError(
                 f"Can't open stream control - error: {uvc_error_codes[status]!r}"
             )
-        status = uvc.uvc_stream_start(self.strmh, NULL, NULL, 0) #self._bandwidth_factor, 0)
+        status = uvc.uvc_stream_start_bandwidth(self.strmh, NULL, NULL, self._bandwidth_factor, 0)
         if status != uvc.UVC_SUCCESS:
             raise InsufficientBandwidthError(
                 f"Can't start isochronous stream - error: {uvc_error_codes[status]!r}."
@@ -815,7 +912,7 @@ cdef class Capture:
         return control
 
     cdef _enumerate_formats(self):
-        cdef uvc.uvc_format_desc_t *format_desc = NULL #<uvc.uvc_format_desc_t *>uvc.uvc_get_format_descs(self.devh)
+        cdef uvc.uvc_format_desc_t *format_desc = <uvc.uvc_format_desc_t *>uvc.uvc_get_format_descs(self.devh)
         cdef uvc.uvc_frame_desc *frame_desc
         cdef int i
         self._camera_modes = []
@@ -824,8 +921,7 @@ cdef class Capture:
 
         while format_desc is not NULL:
             frame_desc = format_desc.frame_descs
-
-            format_native = uvc.UVC_FRAME_FORMAT_UNKNOWN #uvc.uvc_frame_format_for_guid(format_desc.guidFormat)
+            format_native = uvc.uvc_frame_format_for_guid(format_desc.guidFormat)
             format_name = (<char*>format_desc.fourccFormat).decode('UTF-8')
             is_format_supported = (format_native in _supported_formats)
             while frame_desc is not NULL:

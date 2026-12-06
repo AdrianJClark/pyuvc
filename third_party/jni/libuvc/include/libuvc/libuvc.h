@@ -562,6 +562,8 @@ void uvc_set_button_callback(uvc_device_handle_t *devh,
                              uvc_button_callback_t cb,
                              void *user_ptr);
 
+const uvc_format_desc_t *uvc_get_format_descs(uvc_device_handle_t *devh);
+
 const uvc_input_terminal_t *uvc_get_input_terminals(uvc_device_handle_t *devh);
 const uvc_output_terminal_t *uvc_get_output_terminals(uvc_device_handle_t *devh);
 const uvc_processing_unit_t *uvc_get_processing_units(uvc_device_handle_t *devh);
@@ -579,6 +581,8 @@ uvc_error_t uvc_probe_stream_ctrl(uvc_device_handle_t *devh,
 
 uvc_error_t uvc_get_frame_desc(uvc_device_handle_t *devh,
 		uvc_stream_ctrl_t *ctrl, uvc_frame_desc_t **desc);
+
+enum uvc_frame_format uvc_frame_format_for_guid(uint8_t guid[16]);
 
 uvc_error_t uvc_start_streaming(uvc_device_handle_t *devh,
 		uvc_stream_ctrl_t *ctrl, uvc_frame_callback_t *cb, void *user_ptr,

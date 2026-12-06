@@ -140,7 +140,7 @@ static uint8_t _uvc_frame_format_matches_guid(enum uvc_frame_format fmt,
 	return 0;
 }
 
-static enum uvc_frame_format uvc_frame_format_for_guid(uint8_t guid[16]) {
+enum uvc_frame_format uvc_frame_format_for_guid(uint8_t guid[16]) {
 	struct format_table_entry *format;
 	enum uvc_frame_format fmt;
 
@@ -1402,7 +1402,7 @@ uvc_error_t uvc_stream_start_bandwidth(uvc_stream_handle_t *strmh,
 	}
 
 	strmh->running = 1;
-	strmh->seq = 0;
+	strmh->seq = 1;
 	strmh->fid = 0;
 	strmh->pts = 0;
 	strmh->last_scr = 0;
@@ -1730,6 +1730,18 @@ uvc_error_t uvc_stream_get_frame(uvc_stream_handle_t *strmh,
 		if (strmh->last_polled_seq < strmh->hold_seq) {
 			_uvc_populate_frame(strmh);
 			*frame = &strmh->frame;
+
+			tv.tv_sec = 0;
+			tv.tv_usec = 0;
+#if _POSIX_TIMERS > 0
+			clock_gettime(CLOCK_REALTIME, &ts);
+			tv.tv_sec = ts.tv_sec;
+			tv.tv_usec = ts.tv_nsec / 1000;
+#else
+			gettimeofday(&tv, NULL);
+#endif
+			(*frame)->capture_time = tv;
+
 			strmh->last_polled_seq = strmh->hold_seq;
 		} else if (timeout_us != -1) {
 			if (!timeout_us) {
@@ -1751,12 +1763,26 @@ uvc_error_t uvc_stream_get_frame(uvc_stream_handle_t *strmh,
 				ts.tv_sec += add_secs;
 				ts.tv_nsec += add_nsecs;
 
+					ts.tv_sec += ts.tv_nsec / 1000000000L;
+    				ts.tv_nsec %= 1000000000L;
+				}
 				pthread_cond_timedwait(&strmh->cb_cond, &strmh->cb_mutex, &ts);
 			}
 
 			if (LIKELY(strmh->last_polled_seq < strmh->hold_seq)) {
 				_uvc_populate_frame(strmh);
 				*frame = &strmh->frame;
+
+				tv.tv_sec = 0;
+				tv.tv_usec = 0;
+#if _POSIX_TIMERS > 0
+				clock_gettime(CLOCK_REALTIME, &ts);
+				tv.tv_sec = ts.tv_sec;
+				tv.tv_usec = ts.tv_nsec / 1000;
+#else
+				gettimeofday(&tv, NULL);
+#endif
+				(*frame)->capture_time = tv;
 				strmh->last_polled_seq = strmh->hold_seq;
 			} else {
 				*frame = NULL;
