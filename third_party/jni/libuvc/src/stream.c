@@ -1763,6 +1763,7 @@ uvc_error_t uvc_stream_get_frame(uvc_stream_handle_t *strmh,
 				ts.tv_sec += add_secs;
 				ts.tv_nsec += add_nsecs;
 
+				if (ts.tv_nsec >= 1000000000L) {
 					ts.tv_sec += ts.tv_nsec / 1000000000L;
     				ts.tv_nsec %= 1000000000L;
 				}
